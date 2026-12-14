@@ -52,7 +52,8 @@ describe('event API', () => {
     [{ ...validEvent, venue: '' }, 'Venue is required.'],
     [{ ...validEvent, capacity: 0 }, 'Capacity must be a positive whole number.'],
     [{ ...validEvent, capacity: 1.5 }, 'Capacity must be a positive whole number.'],
-    [{ ...validEvent, capacity: -2 }, 'Capacity must be a positive whole number.']
+    [{ ...validEvent, capacity: -2 }, 'Capacity must be a positive whole number.'],
+    [{ ...validEvent, capacity: 2_147_483_648 }, 'Capacity must be a positive whole number.']
   ])('rejects invalid event data with a useful message', async (body, message) => {
     await request(createApp(createMemoryRepository())).post('/api/events').send(body).expect(400, { message });
   });

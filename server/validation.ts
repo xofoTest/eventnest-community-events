@@ -2,6 +2,8 @@ import type { EventInput } from './events.js';
 
 export type ValidationResult = { value: EventInput } | { error: string };
 
+const MAX_POSTGRES_INTEGER = 2_147_483_647;
+
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -27,6 +29,8 @@ export function validateEvent(body: unknown): ValidationResult {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return { error: 'A valid start time is required.' };
   if (!venue) return { error: 'Venue is required.' };
   if (venue.length > 160) return { error: 'Venue must be 160 characters or fewer.' };
-  if (!Number.isSafeInteger(capacity) || capacity < 1) return { error: 'Capacity must be a positive whole number.' };
+  if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > MAX_POSTGRES_INTEGER) {
+    return { error: 'Capacity must be a positive whole number.' };
+  }
   return { value: { title, description, eventDate, startTime, venue, capacity } };
 }

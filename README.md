@@ -48,7 +48,7 @@ Start the Vite development server in another terminal:
 npm run dev
 ```
 
-Open the URL Vite prints. It proxies `/api` requests to the API on port 3001. To build the static UI:
+Open the URL Vite prints. It proxies `/api` requests to the API port configured by `PORT` (defaults to 3001). To build the static UI:
 
 ```sh
 npm run build

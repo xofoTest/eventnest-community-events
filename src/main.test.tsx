@@ -104,4 +104,37 @@ describe('organizer event screens', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Event updated.');
     expect(fetch).toHaveBeenLastCalledWith(`/api/events/${sample.id}`, expect.objectContaining({ method: 'PUT' }));
   });
+
+  it('shows a list error and recovers when loading is retried', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ message: 'Events could not be loaded.' }, 503))
+      .mockResolvedValueOnce(jsonResponse([sample]));
+    window.history.replaceState({}, '', '/index.html');
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Events could not be loaded.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: sample.title })).toBeInTheDocument();
+  });
+
+  it('shows an error when the event form cannot load an existing event', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ message: 'Event not found.' }, 404));
+    window.history.replaceState({}, '', `/event-form.html?mode=edit&id=${sample.id}`);
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Event not found.');
+  });
+
+  it('shows an error when saving an edited event fails', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse(sample))
+      .mockResolvedValueOnce(jsonResponse({ message: 'Event could not be saved.' }, 500));
+    window.history.replaceState({}, '', `/event-form.html?mode=edit&id=${sample.id}`);
+    render(<App />);
+    const title = await screen.findByLabelText(/event title/i);
+    fireEvent.change(title, { target: { value: 'Edited garden day' } });
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Event could not be saved.');
+  });
 });
