@@ -6,9 +6,11 @@ export interface EventItem {
   startTime: string;
   venue: string;
   capacity: number;
+  confirmedAttendees: number;
+  availableCapacity: number;
 }
 
-export type EventDraft = Omit<EventItem, 'id'>;
+export type EventDraft = Pick<EventItem, 'title' | 'description' | 'eventDate' | 'startTime' | 'venue' | 'capacity'>;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
@@ -30,6 +32,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const eventsApi = {
   list: () => request<EventItem[]>('/api/events'),
+  upcoming: () => request<EventItem[]>('/api/events/upcoming'),
   get: (id: string) => request<EventItem>(`/api/events/${encodeURIComponent(id)}`),
   create: (event: EventDraft) => request<EventItem>('/api/events', { method: 'POST', body: JSON.stringify(event) }),
   update: (id: string, event: EventDraft) => request<EventItem>(`/api/events/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(event) }),

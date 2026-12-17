@@ -11,7 +11,9 @@ const sample: EventItem = {
   eventDate: '2027-05-18',
   startTime: '10:00',
   venue: 'Maple Community Garden',
-  capacity: 24
+  capacity: 24,
+  confirmedAttendees: 6,
+  availableCapacity: 18
 };
 
 function jsonResponse(body: unknown, status = 200): Response {

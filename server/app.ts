@@ -16,6 +16,14 @@ export function createApp(repository: EventRepository) {
     }
   });
 
+  app.get('/api/events/upcoming', async (_request, response, next) => {
+    try {
+      response.json(await repository.listUpcoming());
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get('/api/events/:id', async (request, response, next) => {
     if (!uuidPattern.test(request.params.id)) return response.status(400).json({ message: 'Invalid event id.' });
     try {

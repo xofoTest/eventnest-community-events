@@ -11,12 +11,15 @@ export interface EventInput {
 
 export interface EventRecord extends EventInput {
   id: string;
+  confirmedAttendees: number;
+  availableCapacity: number;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface EventRepository {
   list(): Promise<EventRecord[]>;
+  listUpcoming(): Promise<EventRecord[]>;
   get(id: string): Promise<EventRecord | null>;
   create(event: EventInput): Promise<EventRecord>;
   update(id: string, event: EventInput): Promise<EventRecord | null>;
@@ -31,6 +34,7 @@ type DbEvent = {
   start_time: string;
   venue: string;
   capacity: number;
+  confirmed_attendees: number;
   created_at?: Date;
   updated_at?: Date;
 };
@@ -44,17 +48,23 @@ function mapEvent(row: DbEvent): EventRecord {
     startTime: String(row.start_time).slice(0, 5),
     venue: row.venue,
     capacity: row.capacity,
+    confirmedAttendees: row.confirmed_attendees,
+    availableCapacity: Math.max(0, row.capacity - row.confirmed_attendees),
     ...(row.created_at ? { createdAt: row.created_at.toISOString() } : {}),
     ...(row.updated_at ? { updatedAt: row.updated_at.toISOString() } : {})
   };
 }
 
-const columns = 'id, title, description, event_date, start_time, venue, capacity, created_at, updated_at';
+const columns = 'id, title, description, event_date, start_time, venue, capacity, confirmed_attendees, created_at, updated_at';
 
 export function createEventRepository(pool: Pool): EventRepository {
   return {
     async list() {
       const result = await pool.query<DbEvent>(`SELECT ${columns} FROM events ORDER BY event_date, start_time, title`);
+      return result.rows.map(mapEvent);
+    },
+    async listUpcoming() {
+      const result = await pool.query<DbEvent>(`SELECT ${columns} FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date, start_time, title`);
       return result.rows.map(mapEvent);
     },
     async get(id) {
