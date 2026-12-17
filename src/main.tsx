@@ -101,7 +101,7 @@ function EventList() {
 }
 
 type FieldErrors = Partial<Record<keyof EventDraft, string>>;
-const initialDraft: EventDraft = { title: '', description: '', eventDate: '', startTime: '', venue: '', capacity: '' as unknown as number };
+const initialDraft: EventDraft = { title: '', description: '', eventDate: '', startTime: '', venue: '', host: '', duration: '', venueAddress: '', directions: '', capacity: '' as unknown as number };
 
 function EventForm() {
   const params = new URLSearchParams(location.search);
@@ -116,7 +116,7 @@ function EventForm() {
   useEffect(() => {
     if (!editId) return;
     eventsApi.get(editId).then(event => {
-      setDraft({ title: event.title, description: event.description, eventDate: event.eventDate, startTime: event.startTime, venue: event.venue, capacity: event.capacity });
+      setDraft({ title: event.title, description: event.description, eventDate: event.eventDate, startTime: event.startTime, venue: event.venue, host: event.host, duration: event.duration, venueAddress: event.venueAddress, directions: event.directions, capacity: event.capacity });
       setFormError('');
     }).catch(error => setFormError(error instanceof Error ? error.message : 'Event could not be loaded. Please try again.')).finally(() => setLoading(false));
   }, [editId]);
@@ -156,7 +156,7 @@ function EventForm() {
     }
     setSubmitting(true);
     try {
-      const value = { ...draft, title: draft.title.trim(), description: draft.description.trim(), venue: draft.venue.trim(), capacity: Number(draft.capacity) };
+      const value = { ...draft, title: draft.title.trim(), description: draft.description.trim(), venue: draft.venue.trim(), host: draft.host.trim(), duration: draft.duration.trim(), venueAddress: draft.venueAddress.trim(), directions: draft.directions.trim(), capacity: Number(draft.capacity) };
       if (editId) await eventsApi.update(editId, value);
       else await eventsApi.create(value);
       setFormError('');
@@ -178,7 +178,9 @@ function EventForm() {
       <div className="field-group"><label htmlFor="description">Description <span className="optional">Optional</span></label><textarea id="description" name="description" rows={4} placeholder="What should attendees know? Add a little detail about what to expect." value={draft.description} onChange={event => update('description', event.target.value)} /><span className="field-hint">A few helpful details make it easier for people to join.</span></div>
       <div className="form-divider" /><div className="form-section-title"><span className="section-number">02</span><div><h2>When &amp; where</h2><p>Help attendees plan their visit.</p></div></div>
       <div className="field-row"><div className="field-group"><label htmlFor="event-date">Event date <span className="required-mark">*</span></label><input id="event-date" name="eventDate" type="date" required value={draft.eventDate} onChange={event => update('eventDate', event.target.value)} aria-invalid={Boolean(errors.eventDate)} aria-describedby={errors.eventDate ? 'date-error' : undefined} /><span className="field-error" id="date-error">{errors.eventDate}</span></div><div className="field-group"><label htmlFor="start-time">Start time <span className="required-mark">*</span></label><input id="start-time" name="startTime" type="time" required value={draft.startTime} onChange={event => update('startTime', event.target.value)} aria-invalid={Boolean(errors.startTime)} aria-describedby={errors.startTime ? 'time-error' : undefined} /><span className="field-error" id="time-error">{errors.startTime}</span></div></div>
-      <div className="field-group"><label htmlFor="venue">Venue <span className="required-mark">*</span></label><input id="venue" name="venue" type="text" placeholder="Venue name or address" maxLength={160} required value={draft.venue} onChange={event => update('venue', event.target.value)} aria-invalid={Boolean(errors.venue)} aria-describedby={errors.venue ? 'venue-error' : undefined} /><span className="field-error" id="venue-error">{errors.venue}</span></div>
+      <div className="field-group"><label htmlFor="venue">Venue <span className="required-mark">*</span></label><input id="venue" name="venue" type="text" placeholder="Venue name" maxLength={160} required value={draft.venue} onChange={event => update('venue', event.target.value)} aria-invalid={Boolean(errors.venue)} aria-describedby={errors.venue ? 'venue-error' : undefined} /><span className="field-error" id="venue-error">{errors.venue}</span></div>
+      <div className="field-row"><div className="field-group"><label htmlFor="venue-address">Address for venue</label><input id="venue-address" name="venueAddress" type="text" placeholder="Street address and city" maxLength={240} value={draft.venueAddress} onChange={event => update('venueAddress', event.target.value)} /></div><div className="field-group"><label htmlFor="host">Host</label><input id="host" name="host" type="text" placeholder="Host or community name" maxLength={160} value={draft.host} onChange={event => update('host', event.target.value)} /></div></div>
+      <div className="field-row"><div className="field-group"><label htmlFor="duration">Duration</label><input id="duration" name="duration" type="text" placeholder="e.g. 2 hours" maxLength={100} value={draft.duration} onChange={event => update('duration', event.target.value)} /></div><div className="field-group"><label htmlFor="directions">Directions &amp; access information</label><textarea id="directions" name="directions" rows={2} placeholder="Where to meet, entrance, accessibility…" maxLength={5000} value={draft.directions} onChange={event => update('directions', event.target.value)} /></div></div>
       <div className="form-divider" /><div className="form-section-title"><span className="section-number">03</span><div><h2>Capacity</h2><p>Set the maximum number of attendees.</p></div></div>
       <div className="field-group capacity-field"><label htmlFor="capacity">Maximum attendees <span className="required-mark">*</span></label><div className="input-suffix"><input id="capacity" name="capacity" type="number" min="1" step="1" inputMode="numeric" placeholder="e.g. 50" required value={draft.capacity} onChange={event => update('capacity', event.target.value as unknown as number)} aria-invalid={Boolean(errors.capacity)} aria-describedby={errors.capacity ? 'capacity-error' : undefined} /><span>people</span></div><span className="field-hint">Enter a whole number greater than zero.</span><span className="field-error" id="capacity-error">{errors.capacity}</span></div>
       {formError && <div className="form-alert alert-error" role="alert">{formError}</div>}{success && <div className="form-alert alert-success" role="status">{success}</div>}

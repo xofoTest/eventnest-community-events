@@ -9,6 +9,10 @@ const databaseRow = {
   event_date: '2027-05-18',
   start_time: '10:00:00',
   venue: 'Maple Garden',
+  host: 'Maple Neighbors',
+  duration: '2 hours',
+  venue_address: '24 Maple Street',
+  directions: 'Use the west entrance.',
   capacity: 24,
   confirmed_attendees: 6
 };
@@ -20,7 +24,7 @@ function fakePool(rows: object[] = [databaseRow]) {
 
 const eventInput = {
   title: 'Garden gathering', description: 'Bring seeds.', eventDate: '2027-05-18',
-  startTime: '10:00', venue: 'Maple Garden', capacity: 24
+  startTime: '10:00', venue: 'Maple Garden', host: 'Maple Neighbors', duration: '2 hours', venueAddress: '24 Maple Street', directions: 'Use the west entrance.', capacity: 24
 };
 
 describe('PostgreSQL event repository', () => {
@@ -29,7 +33,7 @@ describe('PostgreSQL event repository', () => {
     const repository = createEventRepository(pool);
     const event = await repository.create(eventInput);
     expect(query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO events'), [
-      'Garden gathering', 'Bring seeds.', '2027-05-18', '10:00', 'Maple Garden', 24
+      'Garden gathering', 'Bring seeds.', '2027-05-18', '10:00', 'Maple Garden', 'Maple Neighbors', '2 hours', '24 Maple Street', 'Use the west entrance.', 24
     ]);
     expect(event).toEqual({
       id: databaseRow.id, ...eventInput, confirmedAttendees: 6, availableCapacity: 18
@@ -47,7 +51,7 @@ describe('PostgreSQL event repository', () => {
     const changed = await repository.update(databaseRow.id, { ...eventInput, title: 'Updated gathering' });
     expect(query.mock.calls[2]).toEqual([
       expect.stringContaining('UPDATE events SET'),
-      [databaseRow.id, 'Updated gathering', 'Bring seeds.', '2027-05-18', '10:00', 'Maple Garden', 24]
+      [databaseRow.id, 'Updated gathering', 'Bring seeds.', '2027-05-18', '10:00', 'Maple Garden', 'Maple Neighbors', '2 hours', '24 Maple Street', 'Use the west entrance.', 24]
     ]);
     expect(query.mock.calls[2][0]).not.toContain('confirmed_attendees =');
     expect(changed?.confirmedAttendees).toBe(6);

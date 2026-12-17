@@ -9,6 +9,10 @@ const validEvent: EventInput = {
   eventDate: '2027-05-18',
   startTime: '10:00',
   venue: 'Maple Community Garden',
+  host: 'Garden neighbors',
+  duration: '2 hours',
+  venueAddress: '42 Maple Avenue',
+  directions: 'Meet by the west gate.',
   capacity: 24
 };
 const eventId = '550e8400-e29b-41d4-a716-446655440000';

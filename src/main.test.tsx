@@ -11,6 +11,10 @@ const sample: EventItem = {
   eventDate: '2027-05-18',
   startTime: '10:00',
   venue: 'Maple Community Garden',
+  host: 'Maple Garden Neighbors',
+  duration: '2 hours',
+  venueAddress: '42 Maple Avenue, Brookside',
+  directions: 'Look for the green gate by the west entrance.',
   capacity: 24,
   confirmedAttendees: 6,
   availableCapacity: 18
@@ -66,7 +70,7 @@ describe('organizer event screens', () => {
     await user.click(screen.getByRole('button', { name: /create event/i }));
     expect(await screen.findByRole('status')).toHaveTextContent('Event created.');
     expect(fetch).toHaveBeenCalledWith('/api/events', expect.objectContaining({ method: 'POST' }));
-    expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string)).toMatchObject({ title: sample.title, capacity: sample.capacity });
+    expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string)).toMatchObject({ title: sample.title, capacity: sample.capacity, host: '', duration: '', venueAddress: '', directions: '' });
   });
 
   it('searches listed events and only deletes after confirmation', async () => {

@@ -5,12 +5,16 @@ export interface EventItem {
   eventDate: string;
   startTime: string;
   venue: string;
+  host: string;
+  duration: string;
+  venueAddress: string;
+  directions: string;
   capacity: number;
   confirmedAttendees: number;
   availableCapacity: number;
 }
 
-export type EventDraft = Pick<EventItem, 'title' | 'description' | 'eventDate' | 'startTime' | 'venue' | 'capacity'>;
+export type EventDraft = Pick<EventItem, 'title' | 'description' | 'eventDate' | 'startTime' | 'venue' | 'host' | 'duration' | 'venueAddress' | 'directions' | 'capacity'>;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;

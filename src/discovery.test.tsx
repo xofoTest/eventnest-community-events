@@ -12,6 +12,10 @@ const sample: EventItem = {
   eventDate: today,
   startTime: '10:00',
   venue: 'Maple Community Garden',
+  host: 'Maple Garden Neighbors',
+  duration: '2 hours',
+  venueAddress: '42 Maple Avenue, Brookside',
+  directions: 'Look for the green gate by the west entrance.',
   capacity: 24,
   confirmedAttendees: 6,
   availableCapacity: 18
@@ -59,6 +63,10 @@ describe('attendee event discovery', () => {
     expect(await screen.findByRole('heading', { name: sample.title })).toBeInTheDocument();
     expect(screen.getByText('Bring seeds to share.')).toBeInTheDocument();
     expect(screen.getByText('Tools and coffee will be provided.')).toBeInTheDocument();
+    expect(screen.getByText('Maple Garden Neighbors')).toBeInTheDocument();
+    expect(screen.getByText('2 hours')).toBeInTheDocument();
+    expect(screen.getAllByText('42 Maple Avenue, Brookside')).toHaveLength(2);
+    expect(screen.getByText('Look for the green gate by the west entrance.')).toBeInTheDocument();
     expect(screen.getAllByText('Maple Community Garden')).toHaveLength(2);
     expect(screen.getByText('18')).toBeInTheDocument();
     expect(screen.getByText('6 neighbors are already coming.')).toBeInTheDocument();
