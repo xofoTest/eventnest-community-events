@@ -20,6 +20,10 @@ export function validateEvent(body: unknown): ValidationResult {
   const eventDate = typeof input.eventDate === 'string' ? input.eventDate : '';
   const startTime = typeof input.startTime === 'string' ? input.startTime : '';
   const venue = typeof input.venue === 'string' ? input.venue.trim() : '';
+  const host = typeof input.host === 'string' ? input.host.trim() : '';
+  const duration = typeof input.duration === 'string' ? input.duration.trim() : '';
+  const venueAddress = typeof input.venueAddress === 'string' ? input.venueAddress.trim() : '';
+  const directions = typeof input.directions === 'string' ? input.directions.trim() : '';
   const capacityText = typeof input.capacity === 'number' ? String(input.capacity) : input.capacity;
   const capacity = typeof capacityText === 'string' && /^\d+$/.test(capacityText) ? Number(capacityText) : NaN;
 
@@ -29,8 +33,12 @@ export function validateEvent(body: unknown): ValidationResult {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return { error: 'A valid start time is required.' };
   if (!venue) return { error: 'Venue is required.' };
   if (venue.length > 160) return { error: 'Venue must be 160 characters or fewer.' };
+  if (host.length > 160) return { error: 'Host must be 160 characters or fewer.' };
+  if (duration.length > 100) return { error: 'Duration must be 100 characters or fewer.' };
+  if (venueAddress.length > 240) return { error: 'Venue address must be 240 characters or fewer.' };
+  if (directions.length > 5000) return { error: 'Directions must be 5000 characters or fewer.' };
   if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > MAX_POSTGRES_INTEGER) {
     return { error: 'Capacity must be a positive whole number.' };
   }
-  return { value: { title, description, eventDate, startTime, venue, capacity } };
+  return { value: { title, description, eventDate, startTime, venue, host, duration, venueAddress, directions, capacity } };
 }

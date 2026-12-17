@@ -10,4 +10,7 @@ CREATE TABLE IF NOT EXISTS events (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE events
+  ADD COLUMN IF NOT EXISTS confirmed_attendees integer NOT NULL DEFAULT 0 CHECK (confirmed_attendees >= 0);
+
 CREATE INDEX IF NOT EXISTS events_event_date_idx ON events (event_date, start_time);

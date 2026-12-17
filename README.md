@@ -26,9 +26,15 @@ npm install
 
 ## Configure PostgreSQL
 
-Create a PostgreSQL database and set `DATABASE_URL` to its connection string in the API process environment. `PORT` optionally chooses the API port (defaults to 3001). `.env.example` documents these settings; copy it to a local `.env` and replace the connection string for local use. `.env` is ignored by git.
+Set `DATABASE_URL` to the PostgreSQL connection string in the API process environment. `PORT` optionally chooses the web page port (defaults to 5173), and `API_PORT` chooses the API port (defaults to 3001). `.env.example` documents these settings; copy it to a local `.env` and replace the connection string for local use. `.env` is ignored by git.
 
-Apply the schema before starting the API:
+Create the database if needed and apply the schema before starting the app:
+
+```sh
+npm run xofo:db-setup
+```
+
+To apply migrations to an existing database only:
 
 ```sh
 npm run db:migrate
@@ -36,19 +42,13 @@ npm run db:migrate
 
 ## Run
 
-Start the API in one terminal:
+Start the web page and API together for local development:
 
 ```sh
-npm start
+npm run xofo:dev
 ```
 
-Start the Vite development server in another terminal:
-
-```sh
-npm run dev
-```
-
-Open the URL Vite prints. It proxies `/api` requests to the API port configured by `PORT` (defaults to 3001). To build the static UI:
+The Vite development server proxies `/api` requests to the API port configured by `API_PORT` (defaults to 3001). Alternatively, start `npm start` and `npm run dev` in separate terminals. To build the static UI:
 
 ```sh
 npm run build
