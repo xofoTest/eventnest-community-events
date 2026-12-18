@@ -8,6 +8,8 @@
     "server": "tsx watch server/index.ts",
     "start": "tsx server/index.ts",
     "db:migrate": "tsx server/migrate.ts",
+    "xofo:db-setup": "tsx server/db-setup.ts",
+    "xofo:dev": "node scripts/dev.mjs",
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "lint": "eslint .",

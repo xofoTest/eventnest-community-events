@@ -3,6 +3,8 @@ import type { FormEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { eventsApi, type EventDraft, type EventItem } from './api';
 import './styles.css';
+import { PublicApp } from './public';
+import './theme.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
@@ -79,7 +81,7 @@ function EventList() {
   }
 
   return <Shell><div className="content-wrap">
-    <section className="page-heading"><div><div className="eyebrow">YOUR COMMUNITY, TOGETHER</div><h1>Events</h1><p className="page-intro">Create moments worth gathering for.</p></div><a className="button button-primary" href="event-form.html?mode=create"><span className="plus">+</span> Create event</a></section>
+    <section className="page-heading"><div><div className="eyebrow">YOUR COMMUNITY, TOGETHER</div><h1>Events</h1><p className="page-intro">Create moments worth gathering for.</p></div><div className="heading-actions"><a className="text-link" href="public-events.html">Explore public events</a><a className="button button-primary" href="event-form.html?mode=create"><span className="plus">+</span> Create event</a></div></section>
     <section className="summary-grid" aria-label="Event overview">
       <article className="summary-card"><div className="summary-top"><span>Total events</span><span className="summary-icon icon-lilac">◷</span></div><div className="summary-number">{events.length}</div><div className="summary-foot"><span className="tiny-dot dot-green" /> Across your community</div></article>
       <article className="summary-card"><div className="summary-top"><span>Attendee capacity</span><span className="summary-icon icon-peach">♧</span></div><div className="summary-number">{totalCapacity}</div><div className="summary-foot">Total places available</div></article>
@@ -190,6 +192,7 @@ function EventForm() {
 }
 
 export function App() {
+  if (location.pathname.endsWith('public-events.html') || location.pathname.endsWith('public-event.html')) return <PublicApp />;
   return location.pathname.endsWith('event-form.html') ? <EventForm /> : <EventList />;
 }
 

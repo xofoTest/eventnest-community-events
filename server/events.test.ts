@@ -30,7 +30,8 @@ describe('PostgreSQL event repository', () => {
     ]);
     expect(event).toEqual({
       id: databaseRow.id, title: databaseRow.title, description: databaseRow.description,
-      eventDate: '2027-05-18', startTime: '10:00', venue: 'Maple Garden', capacity: 24
+      eventDate: '2027-05-18', startTime: '10:00', venue: 'Maple Garden', capacity: 24,
+      registeredCount: 0, remainingCapacity: 24
     });
   });
 
@@ -48,6 +49,29 @@ describe('PostgreSQL event repository', () => {
       [databaseRow.id, 'Updated gathering', '', '2027-05-19', '11:30', 'Riverside', 12]
     ]);
     expect(changed?.eventDate).toBe('2027-05-18');
+  });
+
+  it('locks an event while persisting registration and returns updated availability', async () => {
+    const responses = [
+      { rows: [], rowCount: null },
+      { rows: [{ capacity: 1 }], rowCount: 1 },
+      { rows: [], rowCount: 0 },
+      { rows: [{ count: 0 }], rowCount: 1 },
+      { rows: [], rowCount: 1 },
+      { rows: [{ ...databaseRow, capacity: 1, registration_count: 1, remaining_capacity: 0 }], rowCount: 1 },
+      { rows: [], rowCount: null }
+    ];
+    const query = vi.fn(async () => responses.shift());
+    const release = vi.fn();
+    const pool = { connect: vi.fn().mockResolvedValue({ query, release }) } as unknown as Pool;
+    const repository = createEventRepository(pool);
+
+    const result = await repository.register(databaseRow.id, { name: 'Alex Morgan', email: 'alex@example.com' });
+    expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining('FOR UPDATE'), [databaseRow.id]);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO registrations'), [databaseRow.id, 'Alex Morgan', 'alex@example.com']);
+    expect(result).toMatchObject({ event: { registeredCount: 1, remainingCapacity: 0 } });
+    expect(query).toHaveBeenLastCalledWith('COMMIT');
+    expect(release).toHaveBeenCalledOnce();
   });
 
   it('returns missing records accurately for update and delete', async () => {
