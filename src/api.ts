@@ -6,6 +6,8 @@ export interface EventItem {
   startTime: string;
   venue: string;
   capacity: number;
+  registeredCount?: number;
+  remainingCapacity?: number;
 }
 
 export type EventDraft = Omit<EventItem, 'id'>;
@@ -33,5 +35,8 @@ export const eventsApi = {
   get: (id: string) => request<EventItem>(`/api/events/${encodeURIComponent(id)}`),
   create: (event: EventDraft) => request<EventItem>('/api/events', { method: 'POST', body: JSON.stringify(event) }),
   update: (id: string, event: EventDraft) => request<EventItem>(`/api/events/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(event) }),
-  remove: (id: string) => request<void>(`/api/events/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  remove: (id: string) => request<void>(`/api/events/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  register: (id: string, attendee: { name: string; email: string }) => request<EventItem>(
+    `/api/events/${encodeURIComponent(id)}/registrations`, { method: 'POST', body: JSON.stringify(attendee) }
+  )
 };

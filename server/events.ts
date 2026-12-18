@@ -11,9 +11,18 @@ export interface EventInput {
 
 export interface EventRecord extends EventInput {
   id: string;
+  registeredCount?: number;
+  remainingCapacity?: number;
   createdAt?: string;
   updatedAt?: string;
 }
+
+export interface RegistrationInput {
+  name: string;
+  email: string;
+}
+
+export type RegistrationResult = { event: EventRecord } | { error: 'not_found' | 'duplicate' | 'full' };
 
 export interface EventRepository {
   list(): Promise<EventRecord[]>;
@@ -21,6 +30,7 @@ export interface EventRepository {
   create(event: EventInput): Promise<EventRecord>;
   update(id: string, event: EventInput): Promise<EventRecord | null>;
   remove(id: string): Promise<boolean>;
+  register(id: string, attendee: RegistrationInput): Promise<RegistrationResult>;
 }
 
 type DbEvent = {
@@ -31,6 +41,8 @@ type DbEvent = {
   start_time: string;
   venue: string;
   capacity: number;
+  registration_count?: number;
+  remaining_capacity?: number;
   created_at?: Date;
   updated_at?: Date;
 };
@@ -44,12 +56,17 @@ function mapEvent(row: DbEvent): EventRecord {
     startTime: String(row.start_time).slice(0, 5),
     venue: row.venue,
     capacity: row.capacity,
+    registeredCount: Number(row.registration_count ?? 0),
+    remainingCapacity: Number(row.remaining_capacity ?? row.capacity),
     ...(row.created_at ? { createdAt: row.created_at.toISOString() } : {}),
     ...(row.updated_at ? { updatedAt: row.updated_at.toISOString() } : {})
   };
 }
 
-const columns = 'id, title, description, event_date, start_time, venue, capacity, created_at, updated_at';
+const columns = `id, title, description, event_date, start_time, venue, capacity,
+  (SELECT count(*)::int FROM registrations r WHERE r.event_id = events.id) AS registration_count,
+  capacity - (SELECT count(*)::int FROM registrations r WHERE r.event_id = events.id) AS remaining_capacity,
+  created_at, updated_at`;
 
 export function createEventRepository(pool: Pool): EventRepository {
   return {
@@ -80,6 +97,48 @@ export function createEventRepository(pool: Pool): EventRepository {
     async remove(id) {
       const result = await pool.query(`DELETE FROM events WHERE id = $1`, [id]);
       return (result.rowCount ?? 0) > 0;
+    },
+    async register(id, attendee) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const eventResult = await client.query<{ capacity: number }>(
+          'SELECT capacity FROM events WHERE id = $1 FOR UPDATE', [id]
+        );
+        if (!eventResult.rows[0]) {
+          await client.query('ROLLBACK');
+          return { error: 'not_found' };
+        }
+        const duplicate = await client.query(
+          'SELECT 1 FROM registrations WHERE event_id = $1 AND lower(email) = lower($2)', [id, attendee.email]
+        );
+        if (duplicate.rowCount) {
+          await client.query('ROLLBACK');
+          return { error: 'duplicate' };
+        }
+        const count = await client.query<{ count: number }>(
+          'SELECT count(*)::int AS count FROM registrations WHERE event_id = $1', [id]
+        );
+        if (Number(count.rows[0]?.count ?? 0) >= eventResult.rows[0].capacity) {
+          await client.query('ROLLBACK');
+          return { error: 'full' };
+        }
+        await client.query(
+          'INSERT INTO registrations (event_id, attendee_name, email) VALUES ($1, $2, $3)',
+          [id, attendee.name, attendee.email]
+        );
+        const updated = await client.query<DbEvent>(`SELECT ${columns} FROM events WHERE id = $1`, [id]);
+        await client.query('COMMIT');
+        return { event: mapEvent(updated.rows[0]) };
+      } catch (error) {
+        await client.query('ROLLBACK');
+        if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+          return { error: 'duplicate' };
+        }
+        throw error;
+      } finally {
+        client.release();
+      }
     }
   };
 }

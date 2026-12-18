@@ -1,6 +1,7 @@
-import type { EventInput } from './events.js';
+import type { EventInput, RegistrationInput } from './events.js';
 
 export type ValidationResult = { value: EventInput } | { error: string };
+export type RegistrationValidationResult = { value: RegistrationInput } | { error: string };
 
 const MAX_POSTGRES_INTEGER = 2_147_483_647;
 
@@ -8,6 +9,20 @@ function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function validateRegistration(body: unknown): RegistrationValidationResult {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'Provide your name and email address.' };
+  const input = body as Record<string, unknown>;
+  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  const email = typeof input.email === 'string' ? input.email.trim() : '';
+  if (!name) return { error: 'Your name is required.' };
+  if (name.length > 120) return { error: 'Your name must be 120 characters or fewer.' };
+  if (!email) return { error: 'Your email address is required.' };
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: 'Enter a valid email address.' };
+  }
+  return { value: { name, email } };
 }
 
 export function validateEvent(body: unknown): ValidationResult {
