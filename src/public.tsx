@@ -3,8 +3,19 @@ import type { FormEvent } from 'react';
 import { eventsApi, type EventItem } from './api';
 import './public.css';
 
-const artClasses = ['sage', 'coral', 'blue', 'yellow', 'lavender', 'pink'];
-const artSymbols = ['✿', '♨', '⌁', '✳', '⌑', '♫'];
+const categoryArtwork = [
+  { match: /garden|outdoor|park/i, label: 'OUTDOORS', palette: 'sage', symbol: '✿' },
+  { match: /potluck|food|cook|coffee/i, label: 'FOOD & DRINK', palette: 'coral', symbol: '♨' },
+  { match: /learn|workshop|watercolor|class/i, label: 'LEARN', palette: 'blue', symbol: '⌁' },
+  { match: /yoga|wellbeing|wellness/i, label: 'WELLBEING', palette: 'yellow', symbol: '✳' },
+  { match: /book|reading/i, label: 'COMMUNITY', palette: 'lavender', symbol: '⌑' },
+  { match: /music|open mic|session/i, label: 'MUSIC', palette: 'pink', symbol: '♫' }
+];
+
+function artworkFor(event: Pick<EventItem, 'title' | 'description'>) {
+  const text = `${event.title} ${event.description}`;
+  return categoryArtwork.find(category => category.match.test(text)) ?? categoryArtwork[4];
+}
 const dateFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const timeFormatter = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 
@@ -31,10 +42,10 @@ function PublicHeader({ detail = false }: { detail?: boolean }) {
   </header>;
 }
 
-function EventArtwork({ index, detail = false }: { index: number; detail?: boolean }) {
-  const palette = artClasses[index % artClasses.length];
-  return <div className={`public-event-art art-${palette}${detail ? ' detail-artwork' : ''}`} aria-hidden="true">
-    <span>{artSymbols[index % artSymbols.length]}</span><span className="public-art-label">COMMUNITY</span>
+function EventArtwork({ event, detail = false }: { event: Pick<EventItem, 'title' | 'description'>; detail?: boolean }) {
+  const artwork = artworkFor(event);
+  return <div className={`public-event-art art-${artwork.palette}${detail ? ' detail-artwork' : ''}`} aria-hidden="true">
+    <span>{artwork.symbol}</span><span className="public-art-label">{artwork.label}</span>
   </div>;
 }
 
@@ -62,8 +73,8 @@ export function PublicEvents() {
         <div className="public-section-heading"><div><div className="public-eyebrow">MAKE A LITTLE TIME</div><h2 id="upcoming-title">Upcoming events</h2><p>Find something that feels like you.</p></div><span className="event-count">{loading ? 'Loading…' : `${upcoming.length} ${upcoming.length === 1 ? 'gathering' : 'gatherings'}`}</span></div>
         {error && <div className="public-alert" role="alert">{error}</div>}
         <div className="public-event-grid">
-          {upcoming.map((event, index) => <article className="public-event-card" key={event.id}>
-            <EventArtwork index={index} />
+          {upcoming.map(event => <article className="public-event-card" key={event.id}>
+            <EventArtwork event={event} />
             <div className="public-event-card-body"><div className="public-event-date"><span>{new Date(`${event.eventDate}T00:00:00.000Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase()}</span><strong>{new Date(`${event.eventDate}T00:00:00.000Z`).getUTCDate()}</strong></div><div className="public-event-copy"><h3>{event.title}</h3><p className="public-event-meta">{formatTime(event.startTime)} <span>·</span> {event.venue}</p><p className="public-event-description">{event.description || 'Join your community for a shared gathering.'}</p></div></div>
             <div className="public-event-card-footer"><span className={`public-spots${remaining(event) === 0 ? ' full' : ''}`}><i />{remaining(event) === 0 ? 'Event full' : `${remaining(event)} ${remaining(event) === 1 ? 'spot' : 'spots'} left`}</span><a className="public-text-link" href={`public-event.html?id=${encodeURIComponent(event.id)}`}>View event <span aria-hidden="true">→</span></a></div>
           </article>)}
@@ -146,7 +157,7 @@ export function PublicEvent() {
       {loadError && <div className="public-alert" role="alert">{loadError} <a href="public-events.html">Browse events</a></div>}
       {loading && <div className="public-empty" role="status">Loading event details…</div>}
       {event && <section className="public-detail-layout" aria-labelledby="event-title">
-        <div className="public-detail-main"><EventArtwork index={Math.max(0, event.title.length % artClasses.length)} detail />
+        <div className="public-detail-main"><EventArtwork event={event} detail />
           <div className="public-detail-copy"><div className="public-detail-kicker"><span className="public-eyebrow">A COMMUNITY GATHERING</span><span className={`public-spots${placesLeft === 0 ? ' full' : ''}`}><i />{placesLeft === 0 ? 'Event full' : `${placesLeft} ${placesLeft === 1 ? 'spot' : 'spots'} left`}</span></div>
             <h1 id="event-title">{event.title}</h1><p className="public-detail-intro">{event.description || 'Join your community for a shared gathering.'}</p>
             <div className="public-detail-facts"><div className="public-fact-row"><span className="fact-icon">◷</span><div><strong>{formatDate(event.eventDate)} · {formatTime(event.startTime)}</strong><span>Plan for about 90 minutes together</span></div></div><div className="public-fact-row"><span className="fact-icon">⌖</span><div><strong>{event.venue}</strong><span>Event venue</span></div></div></div>

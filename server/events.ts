@@ -33,6 +33,13 @@ export interface EventRepository {
   register(id: string, attendee: RegistrationInput): Promise<RegistrationResult>;
 }
 
+export class CapacityBelowRegisteredCountError extends Error {
+  constructor() {
+    super('Event capacity cannot be lower than its registered attendee count.');
+    this.name = 'CapacityBelowRegisteredCountError';
+  }
+}
+
 type DbEvent = {
   id: string;
   title: string;
@@ -87,12 +94,33 @@ export function createEventRepository(pool: Pool): EventRepository {
       return mapEvent(result.rows[0]);
     },
     async update(id, event) {
-      const result = await pool.query<DbEvent>(
-        `UPDATE events SET title = $2, description = $3, event_date = $4, start_time = $5,
-         venue = $6, capacity = $7, updated_at = now() WHERE id = $1 RETURNING ${columns}`,
-        [id, event.title, event.description, event.eventDate, event.startTime, event.venue, event.capacity]
-      );
-      return result.rows[0] ? mapEvent(result.rows[0]) : null;
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const existing = await client.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [id]);
+        if (!existing.rows[0]) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const count = await client.query<{ count: number }>(
+          'SELECT count(*)::int AS count FROM registrations WHERE event_id = $1', [id]
+        );
+        if (Number(count.rows[0]?.count ?? 0) > event.capacity) {
+          throw new CapacityBelowRegisteredCountError();
+        }
+        const result = await client.query<DbEvent>(
+          `UPDATE events SET title = $2, description = $3, event_date = $4, start_time = $5,
+           venue = $6, capacity = $7, updated_at = now() WHERE id = $1 RETURNING ${columns}`,
+          [id, event.title, event.description, event.eventDate, event.startTime, event.venue, event.capacity]
+        );
+        await client.query('COMMIT');
+        return result.rows[0] ? mapEvent(result.rows[0]) : null;
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     },
     async remove(id) {
       const result = await pool.query(`DELETE FROM events WHERE id = $1`, [id]);

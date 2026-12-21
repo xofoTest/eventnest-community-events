@@ -14,7 +14,8 @@ const databaseRow = {
 
 function fakePool(rows: object[] = [databaseRow]) {
   const query = vi.fn().mockResolvedValue({ rows, rowCount: rows.length });
-  return { pool: { query } as unknown as Pool, query };
+  const client = { query: vi.fn().mockResolvedValue({ rows: [] }), release: vi.fn() };
+  return { pool: { query, connect: vi.fn().mockResolvedValue(client) } as unknown as Pool, query };
 }
 
 describe('PostgreSQL event repository', () => {
@@ -35,8 +36,20 @@ describe('PostgreSQL event repository', () => {
     });
   });
 
-  it('lists in event order and updates by a parameterized id', async () => {
+  it('lists in event order and updates under an event lock', async () => {
     const { pool, query } = fakePool([databaseRow]);
+    const updateCalls: unknown[][] = [];
+    const client = {
+      query: vi.fn(async (...args: unknown[]) => {
+        updateCalls.push(args);
+        if (String(args[0]).includes('SELECT id FROM events')) return { rows: [{ id: databaseRow.id }] };
+        if (String(args[0]).startsWith('UPDATE events')) return { rows: [databaseRow] };
+        if (String(args[0]).includes('count(*)')) return { rows: [{ count: 0 }] };
+        return { rows: [] };
+      }),
+      release: vi.fn()
+    };
+    vi.mocked(pool.connect).mockResolvedValue(client as never);
     const repository = createEventRepository(pool);
     expect(await repository.list()).toHaveLength(1);
     expect(query.mock.calls[0][0]).toContain('ORDER BY event_date, start_time, title');
@@ -44,7 +57,8 @@ describe('PostgreSQL event repository', () => {
       title: 'Updated gathering', description: '', eventDate: '2027-05-19',
       startTime: '11:30', venue: 'Riverside', capacity: 12
     });
-    expect(query.mock.calls[1]).toEqual([
+    expect(updateCalls[1]).toEqual(['SELECT id FROM events WHERE id = $1 FOR UPDATE', [databaseRow.id]]);
+    expect(updateCalls[3]).toEqual([
       expect.stringContaining('UPDATE events SET'),
       [databaseRow.id, 'Updated gathering', '', '2027-05-19', '11:30', 'Riverside', 12]
     ]);
@@ -74,6 +88,25 @@ describe('PostgreSQL event repository', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it('rejects event capacity below the registered attendee count', async () => {
+    const { pool } = fakePool();
+    const client = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes('SELECT id FROM events')) return { rows: [{ id: databaseRow.id }] };
+        if (sql.includes('count(*)')) return { rows: [{ count: 2 }] };
+        return { rows: [] };
+      }),
+      release: vi.fn()
+    };
+    vi.mocked(pool.connect).mockResolvedValue(client as never);
+    const repository = createEventRepository(pool);
+    await expect(repository.update(databaseRow.id, {
+      title: 'Garden gathering', description: '', eventDate: '2027-05-19',
+      startTime: '11:30', venue: 'Riverside', capacity: 1
+    })).rejects.toThrow(/capacity cannot be lower/i);
+    expect(client.query).not.toHaveBeenCalledWith(expect.stringContaining('UPDATE events'), expect.anything());
+  });
+
   it('returns missing records accurately for update and delete', async () => {
     const { pool, query } = fakePool([]);
     const repository = createEventRepository(pool);
@@ -82,6 +115,6 @@ describe('PostgreSQL event repository', () => {
       title: 'Gone', description: '', eventDate: '2027-05-19', startTime: '11:30', venue: 'Here', capacity: 1
     })).toBeNull();
     expect(await repository.remove(databaseRow.id)).toBe(false);
-    expect(query).toHaveBeenCalledTimes(3);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 });

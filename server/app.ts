@@ -1,5 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
-import type { EventRepository } from './events.js';
+import { CapacityBelowRegisteredCountError, type EventRepository } from './events.js';
 import { validateEvent, validateRegistration } from './validation.js';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -63,6 +63,9 @@ export function createApp(repository: EventRepository) {
       if (!updated) return response.status(404).json({ message: 'Event not found.' });
       response.json(updated);
     } catch (error) {
+      if (error instanceof CapacityBelowRegisteredCountError) {
+        return response.status(409).json({ message: 'Capacity cannot be lower than the number of registered attendees.' });
+      }
       next(error);
     }
   });

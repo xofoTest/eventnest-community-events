@@ -66,6 +66,8 @@ describe('event API', () => {
       .expect(400, { message: 'Your name is required.' });
     await request(app).post(`/api/events/${eventId}/registrations`).send({ name: 'Alex', email: 'not-an-email' })
       .expect(400, { message: 'Enter a valid email address.' });
+    await request(app).post(`/api/events/${eventId}/registrations`).send({ name: 'Alex', email: 'alex@domain..com' })
+      .expect(400, { message: 'Enter a valid email address.' });
 
     const registered = await request(app).post(`/api/events/${eventId}/registrations`)
       .send({ name: ' Alex Morgan ', email: 'Alex@example.com ' }).expect(201);

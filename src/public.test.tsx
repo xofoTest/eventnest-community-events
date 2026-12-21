@@ -41,6 +41,19 @@ describe('public event registration', () => {
     expect(eventLink).toHaveAttribute('href', `public-event.html?id=${sample.id}`);
   });
 
+  it('uses event-specific categories and artwork instead of list positions', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([
+      sample,
+      { ...sample, id: '550e8400-e29b-41d4-a716-446655440001', title: 'Watercolor workshop' },
+      { ...sample, id: '550e8400-e29b-41d4-a716-446655440002', title: 'Neighborhood potluck' }
+    ]));
+    render(<PublicApp />);
+    await screen.findByRole('heading', { name: 'Community garden day' });
+    expect(screen.getByText('OUTDOORS')).toBeInTheDocument();
+    expect(screen.getByText('LEARN')).toBeInTheDocument();
+    expect(screen.getByText('FOOD & DRINK')).toBeInTheDocument();
+  });
+
   it('validates attendee details, registers successfully, and reflects remaining capacity', async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(jsonResponse(sample))

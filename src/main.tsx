@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { eventsApi, type EventDraft, type EventItem } from './api';
 import './styles.css';
 import { PublicApp } from './public';
-import './theme.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });

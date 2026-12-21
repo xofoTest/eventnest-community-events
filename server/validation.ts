@@ -4,6 +4,7 @@ export type ValidationResult = { value: EventInput } | { error: string };
 export type RegistrationValidationResult = { value: RegistrationInput } | { error: string };
 
 const MAX_POSTGRES_INTEGER = 2_147_483_647;
+const EMAIL_PATTERN = /^[^\s@]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -19,7 +20,7 @@ export function validateRegistration(body: unknown): RegistrationValidationResul
   if (!name) return { error: 'Your name is required.' };
   if (name.length > 120) return { error: 'Your name must be 120 characters or fewer.' };
   if (!email) return { error: 'Your email address is required.' };
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
     return { error: 'Enter a valid email address.' };
   }
   return { value: { name, email } };
