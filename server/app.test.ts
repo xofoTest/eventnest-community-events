@@ -14,6 +14,7 @@ const validEvent: EventInput = {
 
 function createMemoryRepository(): EventRepository {
   const records = new Map<string, EventRecord>();
+  const attendees = new Map<string, Set<string>>();
   return {
     async list() { return [...records.values()]; },
     async get(id) { return records.get(id) ?? null; },
@@ -28,7 +29,18 @@ function createMemoryRepository(): EventRepository {
       records.set(id, record);
       return record;
     },
-    async remove(id) { return records.delete(id); }
+    async remove(id) { attendees.delete(id); return records.delete(id); },
+    async register(id, attendee) {
+      const event = records.get(id);
+      if (!event) return { error: 'not_found' as const };
+      const emails = attendees.get(id) ?? new Set<string>();
+      const emailKey = attendee.email.toLowerCase();
+      if (emails.has(emailKey)) return { error: 'duplicate' as const };
+      if (emails.size >= event.capacity) return { error: 'full' as const };
+      emails.add(emailKey);
+      attendees.set(id, emails);
+      return { event: { ...event, registeredCount: emails.size, remainingCapacity: event.capacity - emails.size } };
+    }
   };
 }
 
@@ -43,6 +55,28 @@ describe('event API', () => {
     expect(list.body).toHaveLength(1);
     expect(list.body[0].title).toBe(validEvent.title);
     await request(app).get(`/api/events/${eventId}`).expect(200, created.body);
+  });
+
+  it('validates registrations, prevents duplicate emails, enforces capacity, and returns updated availability', async () => {
+    const app = createApp(createMemoryRepository());
+    const capacityOne = { ...validEvent, capacity: 1 };
+    await request(app).post('/api/events').send(capacityOne).expect(201);
+
+    await request(app).post(`/api/events/${eventId}/registrations`).send({ name: ' ', email: 'alex@example.com' })
+      .expect(400, { message: 'Your name is required.' });
+    await request(app).post(`/api/events/${eventId}/registrations`).send({ name: 'Alex', email: 'not-an-email' })
+      .expect(400, { message: 'Enter a valid email address.' });
+    await request(app).post(`/api/events/${eventId}/registrations`).send({ name: 'Alex', email: 'alex@domain..com' })
+      .expect(400, { message: 'Enter a valid email address.' });
+
+    const registered = await request(app).post(`/api/events/${eventId}/registrations`)
+      .send({ name: ' Alex Morgan ', email: 'Alex@example.com ' }).expect(201);
+    expect(registered.body).toMatchObject({ registeredCount: 1, remainingCapacity: 0 });
+    await request(app).post(`/api/events/${eventId}/registrations`).send({ name: 'Alex M', email: 'alex@EXAMPLE.com' })
+      .expect(409, { message: 'This email is already registered for this event.' });
+    await request(app).post(`/api/events/${eventId}/registrations`).send({ name: 'Sam', email: 'sam@example.com' })
+      .expect(409, { message: 'This event is full and cannot accept more registrations.' });
+    await request(app).post('/api/events/invalid/registrations').send({ name: 'Alex', email: 'alex@example.com' }).expect(400);
   });
 
   it.each([

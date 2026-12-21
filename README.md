@@ -11,10 +11,11 @@ EventNest is an organizer-facing community events manager. Organizers can create
 
 ## Project layout
 
-- `src/` — React event list, create/edit form, API client, and UI tests.
-- `server/` — Express API, PostgreSQL repository, migration, and API tests.
-- `server/migrations/` — SQL schema migration.
-- `index.html`, `event-form.html` — approved organizer list and form page entrypoints.
+- `src/` — React organizer screens, public event discovery and registration, API client, styles, and UI tests.
+- `server/` — Express API, PostgreSQL repository, migration runner, and API tests.
+- `server/migrations/` — idempotent PostgreSQL schema migrations.
+- `scripts/` — local multi-process development launcher.
+- `index.html`, `event-form.html` — organizer entrypoints; `public-events.html` and `public-event.html` — attendee discovery and registration.
 
 ## Install
 
@@ -26,29 +27,21 @@ npm install
 
 ## Configure PostgreSQL
 
-Create a PostgreSQL database and set `DATABASE_URL` to its connection string in the API process environment. `PORT` optionally chooses the API port (defaults to 3001). `.env.example` documents these settings; copy it to a local `.env` and replace the connection string for local use. `.env` is ignored by git.
-
-Apply the schema before starting the API:
+Set `DATABASE_URL` to the PostgreSQL connection string for the app database. `.env.example` documents the local example settings: `PORT` chooses the Vite page port (default 5173), and `API_PORT` chooses the API port (default 3001). The setup command creates the named database when needed and applies all schema migrations:
 
 ```sh
-npm run db:migrate
+npm run xofo:db-setup
 ```
 
 ## Run
 
-Start the API in one terminal:
+Run the API and Vite page together for local development:
 
 ```sh
-npm start
+npm run xofo:dev
 ```
 
-Start the Vite development server in another terminal:
-
-```sh
-npm run dev
-```
-
-Open the URL Vite prints. It proxies `/api` requests to the API port configured by `PORT` (defaults to 3001). To build the static UI:
+Open the page at the configured `PORT` (default 5173). Vite proxies `/api` requests to the API on `API_PORT` (default 3001). Public attendees can browse at `/public-events.html`; organizers retain the existing dashboard at `/`. To build the static UI:
 
 ```sh
 npm run build

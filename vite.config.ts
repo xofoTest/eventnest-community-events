@@ -5,7 +5,7 @@ import { getApiProxyTarget } from './apiProxy';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiTarget = getApiProxyTarget(process.env.PORT, env.PORT);
+  const apiTarget = getApiProxyTarget(process.env.API_PORT, env.API_PORT);
 
   return {
     plugins: [react()],
@@ -14,7 +14,9 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           main: resolve(import.meta.dirname, 'index.html'),
-          eventForm: resolve(import.meta.dirname, 'event-form.html')
+          eventForm: resolve(import.meta.dirname, 'event-form.html'),
+          publicEvents: resolve(import.meta.dirname, 'public-events.html'),
+          publicEvent: resolve(import.meta.dirname, 'public-event.html')
         }
       }
     }
